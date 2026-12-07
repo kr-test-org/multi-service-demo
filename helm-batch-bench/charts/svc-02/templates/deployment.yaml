@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Release.Name }}-svc-02
+  labels:
+    app: svc-02
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      app: svc-02
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      labels:
+        app: svc-02
+        release: {{ .Release.Name }}
+    spec:
+      containers:
+        - name: svc-02
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: IfNotPresent
