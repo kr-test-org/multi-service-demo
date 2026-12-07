@@ -1,9 +1,10 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
-  name: {{ .Release.Name }}-svc-01
+  name: {{ include "svc-01.fullname" . }}
   labels:
     app: svc-01
+    {{- include "svc-01.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
   selector:
@@ -12,11 +13,23 @@ spec:
       release: {{ .Release.Name }}
   template:
     metadata:
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
       labels:
         app: svc-01
         release: {{ .Release.Name }}
+        {{- include "svc-01.labels" . | nindent 8 }}
     spec:
+      serviceAccountName: {{ include "svc-01.fullname" . }}
       containers:
         - name: svc-01
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
           imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "svc-01.fullname" . }}-cfg
+            - secretRef:
+                name: {{ include "svc-01.fullname" . }}-sec

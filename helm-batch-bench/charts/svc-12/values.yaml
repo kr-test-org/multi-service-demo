@@ -2,3 +2,61 @@ replicaCount: 1
 image:
   repository: registry.k8s.io/pause
   tag: "3.10"
+service:
+  port: 80
+  targetPort: 8080
+ingress:
+  enabled: true
+  host: svc-12.bench.local
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  cpuUtilization: 80
+pdb:
+  enabled: true
+  minAvailable: 1
+config:
+  KEY_01: "val-svc-12-01"
+  KEY_02: "val-svc-12-02"
+  KEY_03: "val-svc-12-03"
+  KEY_04: "val-svc-12-04"
+  KEY_05: "val-svc-12-05"
+  KEY_06: "val-svc-12-06"
+  KEY_07: "val-svc-12-07"
+  KEY_08: "val-svc-12-08"
+  KEY_09: "val-svc-12-09"
+  KEY_10: "val-svc-12-10"
+  KEY_11: "val-svc-12-11"
+  KEY_12: "val-svc-12-12"
+  KEY_13: "val-svc-12-13"
+  KEY_14: "val-svc-12-14"
+  KEY_15: "val-svc-12-15"
+  KEY_16: "val-svc-12-16"
+  KEY_17: "val-svc-12-17"
+  KEY_18: "val-svc-12-18"
+  KEY_19: "val-svc-12-19"
+  KEY_20: "val-svc-12-20"
+  KEY_21: "val-svc-12-21"
+  KEY_22: "val-svc-12-22"
+  KEY_23: "val-svc-12-23"
+  KEY_24: "val-svc-12-24"
+  KEY_25: "val-svc-12-25"
+  KEY_26: "val-svc-12-26"
+  KEY_27: "val-svc-12-27"
+  KEY_28: "val-svc-12-28"
+  KEY_29: "val-svc-12-29"
+  KEY_30: "val-svc-12-30"
+  KEY_31: "val-svc-12-31"
+  KEY_32: "val-svc-12-32"
+  KEY_33: "val-svc-12-33"
+  KEY_34: "val-svc-12-34"
+  KEY_35: "val-svc-12-35"
+  KEY_36: "val-svc-12-36"
+  KEY_37: "val-svc-12-37"
+  KEY_38: "val-svc-12-38"
+  KEY_39: "val-svc-12-39"
+  KEY_40: "val-svc-12-40"
+secretData:
+  API_KEY: "bench-secret-svc-12"
+  DB_PASS: "bench-pass-svc-12"

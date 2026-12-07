@@ -2,3 +2,61 @@ replicaCount: 1
 image:
   repository: registry.k8s.io/pause
   tag: "3.10"
+service:
+  port: 80
+  targetPort: 8080
+ingress:
+  enabled: true
+  host: svc-28.bench.local
+hpa:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 5
+  cpuUtilization: 80
+pdb:
+  enabled: true
+  minAvailable: 1
+config:
+  KEY_01: "val-svc-28-01"
+  KEY_02: "val-svc-28-02"
+  KEY_03: "val-svc-28-03"
+  KEY_04: "val-svc-28-04"
+  KEY_05: "val-svc-28-05"
+  KEY_06: "val-svc-28-06"
+  KEY_07: "val-svc-28-07"
+  KEY_08: "val-svc-28-08"
+  KEY_09: "val-svc-28-09"
+  KEY_10: "val-svc-28-10"
+  KEY_11: "val-svc-28-11"
+  KEY_12: "val-svc-28-12"
+  KEY_13: "val-svc-28-13"
+  KEY_14: "val-svc-28-14"
+  KEY_15: "val-svc-28-15"
+  KEY_16: "val-svc-28-16"
+  KEY_17: "val-svc-28-17"
+  KEY_18: "val-svc-28-18"
+  KEY_19: "val-svc-28-19"
+  KEY_20: "val-svc-28-20"
+  KEY_21: "val-svc-28-21"
+  KEY_22: "val-svc-28-22"
+  KEY_23: "val-svc-28-23"
+  KEY_24: "val-svc-28-24"
+  KEY_25: "val-svc-28-25"
+  KEY_26: "val-svc-28-26"
+  KEY_27: "val-svc-28-27"
+  KEY_28: "val-svc-28-28"
+  KEY_29: "val-svc-28-29"
+  KEY_30: "val-svc-28-30"
+  KEY_31: "val-svc-28-31"
+  KEY_32: "val-svc-28-32"
+  KEY_33: "val-svc-28-33"
+  KEY_34: "val-svc-28-34"
+  KEY_35: "val-svc-28-35"
+  KEY_36: "val-svc-28-36"
+  KEY_37: "val-svc-28-37"
+  KEY_38: "val-svc-28-38"
+  KEY_39: "val-svc-28-39"
+  KEY_40: "val-svc-28-40"
+secretData:
+  API_KEY: "bench-secret-svc-28"
+  DB_PASS: "bench-pass-svc-28"

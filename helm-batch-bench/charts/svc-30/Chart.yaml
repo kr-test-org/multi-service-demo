@@ -1,4 +1,4 @@
 apiVersion: v2
 name: svc-30
-version: 0.1.0
+version: 0.2.0
 appVersion: "1.0"
