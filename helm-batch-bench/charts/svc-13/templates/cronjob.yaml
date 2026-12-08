@@ -1,0 +1,67 @@
+{{- if .Values.cronjobs.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "svc-13.fullname" . }}-nightly-sync
+  labels:
+    {{- include "svc-13.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cronjobs.syncSchedule | quote }}
+  suspend: {{ .Values.cronjobs.suspend }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "svc-13.selectorLabels" . | nindent 12 }}
+            component: cron-sync
+        spec:
+          serviceAccountName: {{ include "svc-13.fullname" . }}
+          restartPolicy: OnFailure
+          volumes:
+            {{- include "svc-13.commonVolumes" . | nindent 12 }}
+          containers:
+            - name: sync
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              envFrom:
+                - configMapRef:
+                    name: {{ include "svc-13.fullname" . }}-cfg
+                - secretRef:
+                    name: {{ include "svc-13.fullname" . }}-sec
+              volumeMounts:
+                {{- include "svc-13.commonVolumeMounts" . | nindent 16 }}
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "svc-13.fullname" . }}-metrics-rollup
+  labels:
+    {{- include "svc-13.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.cronjobs.rollupSchedule | quote }}
+  suspend: {{ .Values.cronjobs.suspend }}
+  concurrencyPolicy: Replace
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 2
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      template:
+        metadata:
+          labels:
+            {{- include "svc-13.selectorLabels" . | nindent 12 }}
+            component: cron-rollup
+        spec:
+          serviceAccountName: {{ include "svc-13.fullname" . }}
+          restartPolicy: OnFailure
+          containers:
+            - name: rollup
+              image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+              envFrom:
+                - configMapRef:
+                    name: {{ include "svc-13.fullname" . }}-flags
+{{- end }}

@@ -1,0 +1,30 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "svc-10.fullname" . }}-cfg
+  labels:
+    {{- include "svc-10.labels" . | nindent 4 }}
+data:
+  application.yaml: |
+    server:
+      port: {{ .Values.service.targetPort }}
+      grpcPort: {{ .Values.service.grpcPort }}
+      adminPort: {{ .Values.service.adminPort }}
+      gracefulShutdown: 30s
+    service:
+      name: svc-10
+      namespace: {{ .Release.Namespace }}
+      release: {{ .Release.Name }}
+      replicas: {{ .Values.replicaCount }}
+    upstreams:
+    {{- range .Values.upstreams }}
+      - name: {{ .name }}
+        endpoint: "{{ .host }}:{{ .port }}"
+        weight: {{ .weight }}
+        maxConnections: {{ .maxConnections }}
+    {{- end }}
+  runtime-metadata.txt: |
+    {{ tpl .Values.runtimeNoteTpl . | nindent 4 }}
+  {{- range $k, $v := .Values.config }}
+  {{ $k }}: {{ $v | quote }}
+  {{- end }}

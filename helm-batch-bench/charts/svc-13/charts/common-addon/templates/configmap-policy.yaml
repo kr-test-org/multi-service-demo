@@ -1,0 +1,21 @@
+{{- if .Values.enabled }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "common-addon.fullname" . }}-policy
+  labels:
+    app.kubernetes.io/part-of: {{ .Values.serviceName }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+data:
+  policy.yaml: |
+    metricsInterval: {{ .Values.metricsInterval | quote }}
+    retentionDays: {{ .Values.retentionDays }}
+    rules:
+    {{- range .Values.panels }}
+      - alert: {{ .title | replace " " "" }}High
+        expr: {{ .metric }} > {{ .threshold }}
+        for: 5m
+        labels:
+          severity: warning
+    {{- end }}
+{{- end }}

@@ -9,6 +9,5 @@ spec:
   minAvailable: {{ .Values.pdb.minAvailable }}
   selector:
     matchLabels:
-      app: svc-12
-      release: {{ .Release.Name }}
+      {{- include "svc-12.selectorLabels" . | nindent 6 }}
 {{- end }}

@@ -1,0 +1,55 @@
+{{- if .Values.statefulset.enabled }}
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: {{ include "svc-08.fullname" . }}-worker
+  labels:
+    {{- include "svc-08.labels" . | nindent 4 }}
+    component: worker
+spec:
+  serviceName: {{ include "svc-08.fullname" . }}-headless
+  replicas: {{ .Values.statefulset.replicas }}
+  podManagementPolicy: Parallel
+  persistentVolumeClaimRetentionPolicy:
+    whenDeleted: Delete
+    whenScaled: Delete
+  selector:
+    matchLabels:
+      app: svc-08-worker
+      release: {{ .Release.Name }}
+  template:
+    metadata:
+      annotations:
+        {{- include "svc-08.checksums" . | nindent 8 }}
+      labels:
+        app: svc-08-worker
+        release: {{ .Release.Name }}
+        component: worker
+    spec:
+      serviceAccountName: {{ include "svc-08.fullname" . }}
+      volumes:
+        {{- include "svc-08.commonVolumes" . | nindent 8 }}
+      containers:
+        - name: worker
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          envFrom:
+            - configMapRef:
+                name: {{ include "svc-08.fullname" . }}-cfg
+            - secretRef:
+                name: {{ include "svc-08.fullname" . }}-sec
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "svc-08.commonVolumeMounts" . | nindent 12 }}
+            - name: worker-data
+              mountPath: /data
+  volumeClaimTemplates:
+    - metadata:
+        name: worker-data
+      spec:
+        accessModes: ["ReadWriteOnce"]
+        resources:
+          requests:
+            storage: {{ .Values.statefulset.storageSize }}
+{{- end }}

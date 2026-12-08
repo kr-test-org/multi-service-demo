@@ -3,33 +3,141 @@ kind: Deployment
 metadata:
   name: {{ include "svc-22.fullname" . }}
   labels:
-    app: svc-22
     {{- include "svc-22.labels" . | nindent 4 }}
+    component: web
 spec:
   replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: 5
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 25%
+      maxUnavailable: 0
   selector:
     matchLabels:
-      app: svc-22
+      {{- include "svc-22.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      annotations:
+        {{- include "svc-22.checksums" . | nindent 8 }}
+        {{- with .Values.podAnnotations }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      labels:
+        {{- include "svc-22.selectorLabels" . | nindent 8 }}
+        {{- include "svc-22.labels" . | nindent 8 }}
+        component: web
+    spec:
+      serviceAccountName: {{ include "svc-22.fullname" . }}
+      terminationGracePeriodSeconds: 30
+      securityContext:
+        runAsNonRoot: false
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "svc-22.selectorLabels" . | nindent 14 }}
+      affinity:
+        podAntiAffinity:
+          preferredDuringSchedulingIgnoredDuringExecution:
+            - weight: 100
+              podAffinityTerm:
+                labelSelector:
+                  matchLabels:
+                    {{- include "svc-22.selectorLabels" . | nindent 20 }}
+                topologyKey: kubernetes.io/hostname
+      volumes:
+        {{- include "svc-22.commonVolumes" . | nindent 8 }}
+      containers:
+        - name: svc-22
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.service.targetPort }}
+            - name: grpc
+              containerPort: {{ .Values.service.grpcPort }}
+            - name: metrics
+              containerPort: {{ .Values.service.metricsPort }}
+          env:
+            - name: SERVICE_NAME
+              value: svc-22
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          envFrom:
+            - configMapRef:
+                name: {{ include "svc-22.fullname" . }}-cfg
+            - configMapRef:
+                name: {{ include "svc-22.fullname" . }}-flags
+            - secretRef:
+                name: {{ include "svc-22.fullname" . }}-sec
+            - secretRef:
+                name: {{ include "svc-22.fullname" . }}-webhook
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "svc-22.commonVolumeMounts" . | nindent 12 }}
+        {{- if .Values.sidecar.enabled }}
+        - name: envoy-sidecar
+          image: "{{ .Values.sidecar.image.repository }}:{{ .Values.sidecar.image.tag }}"
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: admin
+              containerPort: {{ .Values.service.adminPort }}
+          env:
+            - name: ENVOY_UID
+              value: "1000"
+          resources:
+            {{- toYaml .Values.sidecar.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "svc-22.commonVolumeMounts" . | nindent 12 }}
+        {{- end }}
+{{- if .Values.canary.enabled }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "svc-22.fullname" . }}-canary
+  labels:
+    {{- include "svc-22.labels" . | nindent 4 }}
+    component: canary
+spec:
+  replicas: {{ .Values.canary.replicas }}
+  selector:
+    matchLabels:
+      app: svc-22-canary
       release: {{ .Release.Name }}
   template:
     metadata:
       annotations:
-        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+        {{- include "svc-22.checksums" . | nindent 8 }}
       labels:
-        app: svc-22
+        app: svc-22-canary
         release: {{ .Release.Name }}
-        {{- include "svc-22.labels" . | nindent 8 }}
+        component: canary
     spec:
       serviceAccountName: {{ include "svc-22.fullname" . }}
+      volumes:
+        {{- include "svc-22.commonVolumes" . | nindent 8 }}
       containers:
-        - name: svc-22
+        - name: svc-22-canary
           image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
-          imagePullPolicy: IfNotPresent
-          ports:
-            - name: http
-              containerPort: {{ .Values.service.targetPort }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
           envFrom:
             - configMapRef:
                 name: {{ include "svc-22.fullname" . }}-cfg
             - secretRef:
                 name: {{ include "svc-22.fullname" . }}-sec
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            {{- include "svc-22.commonVolumeMounts" . | nindent 12 }}
+{{- end }}

@@ -1,62 +1,354 @@
 replicaCount: 1
+
 image:
   repository: registry.k8s.io/pause
   tag: "3.10"
+  pullPolicy: IfNotPresent
+
+sidecar:
+  enabled: true
+  image:
+    repository: registry.k8s.io/pause
+    tag: "3.10"
+  resources:
+    requests:
+      cpu: 5m
+      memory: 16Mi
+    limits:
+      cpu: 50m
+      memory: 64Mi
+
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    cpu: 100m
+    memory: 128Mi
+
+canary:
+  enabled: true
+  replicas: 0
+
+statefulset:
+  enabled: true
+  replicas: 0
+  storageSize: 1Gi
+
+cronjobs:
+  enabled: true
+  suspend: true
+  syncSchedule: "0 2 * * *"
+  rollupSchedule: "*/30 * * * *"
+
 service:
   port: 80
   targetPort: 8080
+  grpcPort: 9090
+  metricsPort: 9100
+  adminPort: 8081
+
 ingress:
   enabled: true
   host: svc-16.bench.local
+  internalHost: svc-16-internal.bench.local
+
+networkPolicy:
+  enabled: true
+  allowedCidrs:
+    - 10.0.0.0/8
+    - 172.16.0.0/12
+    - 192.168.0.0/16
+  egressPorts:
+    - 53
+    - 80
+    - 443
+    - 3306
+    - 6379
+    - 9092
+
+rbac:
+  enabled: true
+
 hpa:
   enabled: true
   minReplicas: 1
-  maxReplicas: 5
-  cpuUtilization: 80
+  maxReplicas: 10
+  cpuUtilization: 75
+  memoryUtilization: 80
+
 pdb:
   enabled: true
   minAvailable: 1
+
+podAnnotations:
+  prometheus.io/scrape: "true"
+  prometheus.io/port: "9100"
+  prometheus.io/path: "/metrics"
+  mesh.zadig.io/profile: "strict-mtls"
+
+routes:
+  - path: "/api/v1/svc-16/module-01"
+    upstream: "backend-01"
+    timeoutMs: 1750
+    retries: 2
+    rateLimitRps: 100
+  - path: "/api/v1/svc-16/module-02"
+    upstream: "backend-02"
+    timeoutMs: 2000
+    retries: 3
+    rateLimitRps: 200
+  - path: "/api/v1/svc-16/module-03"
+    upstream: "backend-03"
+    timeoutMs: 2250
+    retries: 1
+    rateLimitRps: 300
+  - path: "/api/v1/svc-16/module-04"
+    upstream: "backend-04"
+    timeoutMs: 2500
+    retries: 2
+    rateLimitRps: 400
+  - path: "/api/v1/svc-16/module-05"
+    upstream: "backend-05"
+    timeoutMs: 2750
+    retries: 3
+    rateLimitRps: 500
+  - path: "/api/v1/svc-16/module-06"
+    upstream: "backend-06"
+    timeoutMs: 3000
+    retries: 1
+    rateLimitRps: 600
+  - path: "/api/v1/svc-16/module-07"
+    upstream: "backend-07"
+    timeoutMs: 3250
+    retries: 2
+    rateLimitRps: 700
+  - path: "/api/v1/svc-16/module-08"
+    upstream: "backend-08"
+    timeoutMs: 3500
+    retries: 3
+    rateLimitRps: 800
+
+upstreams:
+  - name: "backend-01"
+    host: "svc-16-dep-01.test-helm-env-test.svc.cluster.local"
+    port: 8081
+    weight: 10
+    maxConnections: 64
+  - name: "backend-02"
+    host: "svc-16-dep-02.test-helm-env-test.svc.cluster.local"
+    port: 8082
+    weight: 20
+    maxConnections: 128
+  - name: "backend-03"
+    host: "svc-16-dep-03.test-helm-env-test.svc.cluster.local"
+    port: 8083
+    weight: 30
+    maxConnections: 192
+  - name: "backend-04"
+    host: "svc-16-dep-04.test-helm-env-test.svc.cluster.local"
+    port: 8084
+    weight: 40
+    maxConnections: 256
+  - name: "backend-05"
+    host: "svc-16-dep-05.test-helm-env-test.svc.cluster.local"
+    port: 8085
+    weight: 50
+    maxConnections: 320
+  - name: "backend-06"
+    host: "svc-16-dep-06.test-helm-env-test.svc.cluster.local"
+    port: 8086
+    weight: 60
+    maxConnections: 384
+
+featureFlags:
+  FEATURE_01_ENABLED: false
+  FEATURE_01_ROLLOUT_PCT: 5
+  FEATURE_02_ENABLED: true
+  FEATURE_02_ROLLOUT_PCT: 10
+  FEATURE_03_ENABLED: false
+  FEATURE_03_ROLLOUT_PCT: 15
+  FEATURE_04_ENABLED: true
+  FEATURE_04_ROLLOUT_PCT: 20
+  FEATURE_05_ENABLED: false
+  FEATURE_05_ROLLOUT_PCT: 25
+  FEATURE_06_ENABLED: true
+  FEATURE_06_ROLLOUT_PCT: 30
+  FEATURE_07_ENABLED: false
+  FEATURE_07_ROLLOUT_PCT: 35
+  FEATURE_08_ENABLED: true
+  FEATURE_08_ROLLOUT_PCT: 40
+  FEATURE_09_ENABLED: false
+  FEATURE_09_ROLLOUT_PCT: 45
+  FEATURE_10_ENABLED: true
+  FEATURE_10_ROLLOUT_PCT: 50
+
 config:
-  KEY_01: "val-svc-16-01"
-  KEY_02: "val-svc-16-02"
-  KEY_03: "val-svc-16-03"
-  KEY_04: "val-svc-16-04"
-  KEY_05: "val-svc-16-05"
-  KEY_06: "val-svc-16-06"
-  KEY_07: "val-svc-16-07"
-  KEY_08: "val-svc-16-08"
-  KEY_09: "val-svc-16-09"
-  KEY_10: "val-svc-16-10"
-  KEY_11: "val-svc-16-11"
-  KEY_12: "val-svc-16-12"
-  KEY_13: "val-svc-16-13"
-  KEY_14: "val-svc-16-14"
-  KEY_15: "val-svc-16-15"
-  KEY_16: "val-svc-16-16"
-  KEY_17: "val-svc-16-17"
-  KEY_18: "val-svc-16-18"
-  KEY_19: "val-svc-16-19"
-  KEY_20: "val-svc-16-20"
-  KEY_21: "val-svc-16-21"
-  KEY_22: "val-svc-16-22"
-  KEY_23: "val-svc-16-23"
-  KEY_24: "val-svc-16-24"
-  KEY_25: "val-svc-16-25"
-  KEY_26: "val-svc-16-26"
-  KEY_27: "val-svc-16-27"
-  KEY_28: "val-svc-16-28"
-  KEY_29: "val-svc-16-29"
-  KEY_30: "val-svc-16-30"
-  KEY_31: "val-svc-16-31"
-  KEY_32: "val-svc-16-32"
-  KEY_33: "val-svc-16-33"
-  KEY_34: "val-svc-16-34"
-  KEY_35: "val-svc-16-35"
-  KEY_36: "val-svc-16-36"
-  KEY_37: "val-svc-16-37"
-  KEY_38: "val-svc-16-38"
-  KEY_39: "val-svc-16-39"
-  KEY_40: "val-svc-16-40"
+  KEY_01: "val-svc-16-01-complex-benchmark-payload"
+  KEY_02: "val-svc-16-02-complex-benchmark-payload"
+  KEY_03: "val-svc-16-03-complex-benchmark-payload"
+  KEY_04: "val-svc-16-04-complex-benchmark-payload"
+  KEY_05: "val-svc-16-05-complex-benchmark-payload"
+  KEY_06: "val-svc-16-06-complex-benchmark-payload"
+  KEY_07: "val-svc-16-07-complex-benchmark-payload"
+  KEY_08: "val-svc-16-08-complex-benchmark-payload"
+  KEY_09: "val-svc-16-09-complex-benchmark-payload"
+  KEY_10: "val-svc-16-10-complex-benchmark-payload"
+  KEY_11: "val-svc-16-11-complex-benchmark-payload"
+  KEY_12: "val-svc-16-12-complex-benchmark-payload"
+  KEY_13: "val-svc-16-13-complex-benchmark-payload"
+  KEY_14: "val-svc-16-14-complex-benchmark-payload"
+  KEY_15: "val-svc-16-15-complex-benchmark-payload"
+  KEY_16: "val-svc-16-16-complex-benchmark-payload"
+  KEY_17: "val-svc-16-17-complex-benchmark-payload"
+  KEY_18: "val-svc-16-18-complex-benchmark-payload"
+  KEY_19: "val-svc-16-19-complex-benchmark-payload"
+  KEY_20: "val-svc-16-20-complex-benchmark-payload"
+  KEY_21: "val-svc-16-21-complex-benchmark-payload"
+  KEY_22: "val-svc-16-22-complex-benchmark-payload"
+  KEY_23: "val-svc-16-23-complex-benchmark-payload"
+  KEY_24: "val-svc-16-24-complex-benchmark-payload"
+  KEY_25: "val-svc-16-25-complex-benchmark-payload"
+  KEY_26: "val-svc-16-26-complex-benchmark-payload"
+  KEY_27: "val-svc-16-27-complex-benchmark-payload"
+  KEY_28: "val-svc-16-28-complex-benchmark-payload"
+  KEY_29: "val-svc-16-29-complex-benchmark-payload"
+  KEY_30: "val-svc-16-30-complex-benchmark-payload"
+  KEY_31: "val-svc-16-31-complex-benchmark-payload"
+  KEY_32: "val-svc-16-32-complex-benchmark-payload"
+  KEY_33: "val-svc-16-33-complex-benchmark-payload"
+  KEY_34: "val-svc-16-34-complex-benchmark-payload"
+  KEY_35: "val-svc-16-35-complex-benchmark-payload"
+  KEY_36: "val-svc-16-36-complex-benchmark-payload"
+  KEY_37: "val-svc-16-37-complex-benchmark-payload"
+  KEY_38: "val-svc-16-38-complex-benchmark-payload"
+  KEY_39: "val-svc-16-39-complex-benchmark-payload"
+  KEY_40: "val-svc-16-40-complex-benchmark-payload"
+  KEY_41: "val-svc-16-41-complex-benchmark-payload"
+  KEY_42: "val-svc-16-42-complex-benchmark-payload"
+  KEY_43: "val-svc-16-43-complex-benchmark-payload"
+  KEY_44: "val-svc-16-44-complex-benchmark-payload"
+  KEY_45: "val-svc-16-45-complex-benchmark-payload"
+  KEY_46: "val-svc-16-46-complex-benchmark-payload"
+  KEY_47: "val-svc-16-47-complex-benchmark-payload"
+  KEY_48: "val-svc-16-48-complex-benchmark-payload"
+  KEY_49: "val-svc-16-49-complex-benchmark-payload"
+  KEY_50: "val-svc-16-50-complex-benchmark-payload"
+  KEY_51: "val-svc-16-51-complex-benchmark-payload"
+  KEY_52: "val-svc-16-52-complex-benchmark-payload"
+  KEY_53: "val-svc-16-53-complex-benchmark-payload"
+  KEY_54: "val-svc-16-54-complex-benchmark-payload"
+  KEY_55: "val-svc-16-55-complex-benchmark-payload"
+  KEY_56: "val-svc-16-56-complex-benchmark-payload"
+  KEY_57: "val-svc-16-57-complex-benchmark-payload"
+  KEY_58: "val-svc-16-58-complex-benchmark-payload"
+  KEY_59: "val-svc-16-59-complex-benchmark-payload"
+  KEY_60: "val-svc-16-60-complex-benchmark-payload"
+  KEY_61: "val-svc-16-61-complex-benchmark-payload"
+  KEY_62: "val-svc-16-62-complex-benchmark-payload"
+  KEY_63: "val-svc-16-63-complex-benchmark-payload"
+  KEY_64: "val-svc-16-64-complex-benchmark-payload"
+  KEY_65: "val-svc-16-65-complex-benchmark-payload"
+  KEY_66: "val-svc-16-66-complex-benchmark-payload"
+  KEY_67: "val-svc-16-67-complex-benchmark-payload"
+  KEY_68: "val-svc-16-68-complex-benchmark-payload"
+  KEY_69: "val-svc-16-69-complex-benchmark-payload"
+  KEY_70: "val-svc-16-70-complex-benchmark-payload"
+  KEY_71: "val-svc-16-71-complex-benchmark-payload"
+  KEY_72: "val-svc-16-72-complex-benchmark-payload"
+  KEY_73: "val-svc-16-73-complex-benchmark-payload"
+  KEY_74: "val-svc-16-74-complex-benchmark-payload"
+  KEY_75: "val-svc-16-75-complex-benchmark-payload"
+  KEY_76: "val-svc-16-76-complex-benchmark-payload"
+  KEY_77: "val-svc-16-77-complex-benchmark-payload"
+  KEY_78: "val-svc-16-78-complex-benchmark-payload"
+  KEY_79: "val-svc-16-79-complex-benchmark-payload"
+  KEY_80: "val-svc-16-80-complex-benchmark-payload"
+
+runtimeNoteTpl: |
+  service={ .Chart.Name } release={ .Release.Name } ns={ .Release.Namespace } replicas={ .Values.replicaCount } host={ .Values.ingress.host }
+
 secretData:
   API_KEY: "bench-secret-svc-16"
   DB_PASS: "bench-pass-svc-16"
+  REDIS_PASS: "bench-redis-svc-16"
+  JWT_SECRET: "bench-jwt-svc-16-0123456789abcdef"
+  HMAC_KEY: "bench-hmac-svc-16-abcdef0123456789"
+  ENCRYPTION_KEY: "bench-enc-svc-16-32bytesplaceholder"
+  S3_ACCESS_KEY: "bench-s3-ak-svc-16"
+  S3_SECRET_KEY: "bench-s3-sk-svc-16"
+  KAFKA_USER: "bench-kafka-user-svc-16"
+  KAFKA_PASS: "bench-kafka-pass-svc-16"
+  WEBHOOK_TOKEN: "bench-webhook-svc-16"
+  SESSION_SALT: "bench-salt-svc-16"
+
+tls:
+  crt: |
+    -----BEGIN CERTIFICATE-----
+    MIICqDCCAZACCQD9azdmc/vxajANBgkqhkiG9w0BAQsFADAWMRQwEgYDVQQDDAti
+    ZW5jaC5sb2NhbDAeFw0yNjEyMDgwMTM5MDVaFw0yNzEyMDgwMTM5MDVaMBYxFDAS
+    BgNVBAMMC2JlbmNoLmxvY2FsMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKC
+    AQEAv0hdgDu7PWuCcfsV5aNwJ0O34f9xdPzHQYBl0LOY+hNgG9y7QdVSgCXnKiKu
+    uaM2DMBLz3+aDRSOz12kCo6ay1v/6rWcQ1C+1+9qs62l4RhPjyydcrVVtFRfdGDF
+    l+AqjsyeBi7zkRH7weVZYQOM6wuBOeReCG7OTvEbOviAPD9S713R/mm4I0T9O6y5
+    o2I132HCKmKWifOiUvaz/tRNROrDeNCe9Koc9OSWkH6MQFp7dURKR+kMBX29gKiw
+    dPyhbQOsmd5IBBqeJWI1BTLxac809fQORLzIQE0kp7wf/slLuXfJnjRZ5Dl9q1R+
+    IN5sUFG9rzfNj97pMTe4WD6/1QIDAQABMA0GCSqGSIb3DQEBCwUAA4IBAQBgPjHJ
+    E9VoP0VZU1V72LZFpTTsbG8mcPJ/9LoJrC6lYLCFJIp2pzRw75rZctoA9hfM9aC3
+    ML0CaA0RPmP3zTMKWMTnIlQAQ8QSteD9B8uD7KoPyWNOa1O9fX4iRAGa9pImSFWr
+    eRtkRI1mqhqLecKkuAH4PCQTrfm18Skgp7NxYqCz3LV36hP8MFAwG0SRfCzqk+Jp
+    qIjcwjuja6IkAROO61twSGx4LnZ1mey3jFtpTqWcoYVditDb5fS+QvW7qqoYAtg1
+    wonPvQf2fCBn8oaWNuHeEIdUWWo51RGE68PGo8z3bcYIo2FyyC0ZSoOMCJxHZ4Bo
+    j5DtofwNPF/ErKju
+    -----END CERTIFICATE-----
+  key: |
+    -----BEGIN PRIVATE KEY-----
+    MIIEvgIBADANBgkqhkiG9w0BAQEFAASCBKgwggSkAgEAAoIBAQC/SF2AO7s9a4Jx
+    +xXlo3AnQ7fh/3F0/MdBgGXQs5j6E2Ab3LtB1VKAJecqIq65ozYMwEvPf5oNFI7P
+    XaQKjprLW//qtZxDUL7X72qzraXhGE+PLJ1ytVW0VF90YMWX4CqOzJ4GLvOREfvB
+    5VlhA4zrC4E55F4Ibs5O8Rs6+IA8P1LvXdH+abgjRP07rLmjYjXfYcIqYpaJ86JS
+    9rP+1E1E6sN40J70qhz05JaQfoxAWnt1REpH6QwFfb2AqLB0/KFtA6yZ3kgEGp4l
+    YjUFMvFpzzT19A5EvMhATSSnvB/+yUu5d8meNFnkOX2rVH4g3mxQUb2vN82P3ukx
+    N7hYPr/VAgMBAAECggEBALsRbYfEYsidhNQtx2tunHd57bKS3AWaVNAFXw1tJzWi
+    j0KQa33lvypeZyW5B4G7UVfFFB8Y3rLeIRBBtvUwI8iv76c991WJ+So7FfIk5+4s
+    lVojOtP87ZVPUo8BORzf+R7wk7beYgvFN56XywJqs30HIllYsnGy1Ac2GvhgISFI
+    5yq1RblFO0/LRXvebAMV/z/WaFJqpwGoJ0HZKdZgbl/Qp26q5fSpocTyF3rxjIET
+    dWucKR+vJ5C6z0UkKRxGfXQELlEywB6i7BdEs+dEGnz/ZY3wDlMBlvh+jZL4+Lf9
+    QD6KgspM4olkc7GQm3RJIcY60VkUKriaYla5THxc+CECgYEA6lvQ6GWP+95tsrup
+    HIlv3bgnM1FJEj59KDZ/edVxlEVTkwTyfUzxYRW5usOGSeQZT7E8HonYjBk6iNEB
+    9BEjagTrlfdhVgEyZleWVRRFVcMiDZnqyJgx9bTyJpnzpDli55I69XFbTZGhkpfO
+    RL5py4icqf/ZPwJEbbKpZQWCbxkCgYEA0PI+OqYs42VdBw64GIxFwf8AJXAbvGFK
+    WnwyapvuG+399oLyzpLahOCaFVEjORZcO9BscDAGls9jEUgi0Y66UH383NZSCtyY
+    OCWJp4DVw34m17vf4BHDdtdd7IJdEZ0PB3wZajnUjSNp/h7aygjqVCp+UGzZFGEs
+    8yXm+MnAuh0CgYEAmAlAmcNpiShfWhhMOWsf22Lga3ZMRT2szC2uvUcvC9V9xl7r
+    QUZtQWJqvzKhJ8aGdSCxs84RYbHsO138Om3z34+ZlgyKZNUZ8TLZIBCqelzA9rnn
+    ioLRxmjAvzIY0W05MKm4/gmwBb54ZzV8ZzRwRc42dEK6mRnLcq75HcRZPeECgYBz
+    jPPTFWEPpFfM9lvi33gYb8AR9Cyygg9PeQ2cnX0RnwzqjcJfcSE9iMRNc6CKCo6Z
+    WYsOg9CxCCGeRglTYJ4ys2nqau/WJ+Zabo/wvTP6N8KdXb3SOaCiETpU+Ecl3XiZ
+    SAz6DN856lLMgR23yzRjtVhDe96VAaSNFvHjthdKFQKBgCTLYqB5mCjgFImo6jqt
+    Jh95K4CO7IP0rR6csG0TtK/vNoaWswk04WHMamIq+O9aDDyxEdP7Y8BknutTmA2b
+    jJf4n27cP+C77GbW4quKbRMXnH2mXvrerXwbJOlBTUFOuEdWeZs0AOgDZLeq0tui
+    hseqVhSOkSki0PTbg/9chou/
+    -----END PRIVATE KEY-----
+
+common-addon:
+  enabled: true
+  serviceName: svc-16
+  metricsInterval: "15s"
+  retentionDays: 14
+  panels:
+    - title: "Request Latency P99"
+      metric: "http_request_duration_seconds_bucket"
+      threshold: 250
+    - title: "Error Rate 5xx"
+      metric: "http_requests_total"
+      threshold: 1
+    - title: "Goroutines"
+      metric: "go_goroutines"
+      threshold: 5000
+    - title: "Memory RSS"
+      metric: "process_resident_memory_bytes"
+      threshold: 536870912
+    - title: "DB Pool Wait"
+      metric: "db_pool_wait_duration_seconds"
+      threshold: 50
