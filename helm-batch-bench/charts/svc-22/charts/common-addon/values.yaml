@@ -1,0 +1,5 @@
+enabled: true
+serviceName: service
+metricsInterval: "15s"
+retentionDays: 7
+panels: []
