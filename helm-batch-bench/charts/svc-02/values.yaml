@@ -1,4 +1,4 @@
-replicaCount: 1
+replicaCount: "not-a-number"
 
 image:
   repository: registry.k8s.io/pause
